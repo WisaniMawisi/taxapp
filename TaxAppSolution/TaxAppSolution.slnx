@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TaxApp.API/TaxApp.API.csproj" />
+    <Project Path="src/TaxApp.Application/TaxApp.Application.csproj" />
+    <Project Path="src/TaxApp.Blazor/TaxApp.Blazor.csproj" />
+    <Project Path="src/TaxApp.Infrastructure/TaxApp.Infrastructure.csproj" />
+    <Project Path="src/TaxApp.MAUI/TaxApp.MAUI.csproj" />
+    <Project Path="src/TaxApp.Shared/TaxApp.Shared.csproj" />
+  </Folder>
+</Solution>

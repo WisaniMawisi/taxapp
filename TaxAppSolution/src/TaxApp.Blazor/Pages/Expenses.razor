@@ -1,0 +1,70 @@
+@page "/expenses"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inject Services.ApiClient Api
+
+<h2>Expenses</h2>
+
+<div class="card">
+    <EditForm Model="@model" OnValidSubmit="Add">
+        <div class="form-grid">
+            <div><label>Amount</label><InputNumber @bind-Value="model.Amount" data-testid="expense-amount" /></div>
+            <div><label>Category</label>
+                <InputSelect @bind-Value="model.Category" data-testid="expense-category">
+                    @foreach (var c in Enum.GetValues<TaxApp.Domain.Entities.ExpenseCategory>())
+                    { <option value="@c">@c</option> }
+                </InputSelect>
+            </div>
+            <div><label>Vendor</label><InputText @bind-Value="model.Vendor" data-testid="expense-vendor" /></div>
+            <div><label>Date</label><InputDate @bind-Value="model.Date" data-testid="expense-date" /></div>
+        </div>
+        <button class="btn primary" data-testid="expense-add-btn">Add</button>
+    </EditForm>
+</div>
+
+<table class="table" data-testid="expenses-table">
+    <thead><tr><th>Date</th><th>Vendor</th><th>Category</th><th>Amount</th><th>Source</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var e in expenses)
+        {
+            <tr>
+                <td>@e.Date.ToString("yyyy-MM-dd")</td>
+                <td>@e.Vendor</td>
+                <td>@e.Category</td>
+                <td>@e.Amount.ToString("N2")</td>
+                <td>@e.Source</td>
+                <td><button class="btn-link" data-testid="expense-delete-btn" @onclick="() => Delete(e.Id)">Delete</button></td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<ExpenseDto> expenses = new();
+    private ExpenseForm model = new();
+
+    public class ExpenseForm
+    {
+        public decimal Amount { get; set; }
+        public TaxApp.Domain.Entities.ExpenseCategory Category { get; set; } = TaxApp.Domain.Entities.ExpenseCategory.Other;
+        public string? Vendor { get; set; }
+        public DateTime Date { get; set; } = DateTime.UtcNow;
+    }
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload() => expenses = await Api.GetExpensesAsync();
+
+    private async Task Add()
+    {
+        var req = new CreateExpenseRequest(model.Amount, model.Category, model.Vendor, null, model.Date, null);
+        await Api.CreateExpenseAsync(req);
+        model = new();
+        await Reload();
+    }
+
+    private async Task Delete(Guid id)
+    {
+        await Api.DeleteExpenseAsync(id);
+        await Reload();
+    }
+}

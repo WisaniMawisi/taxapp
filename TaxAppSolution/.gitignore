@@ -1,0 +1,13 @@
+bin/
+obj/
+*.user
+*.suo
+*.vs/
+.vs/
+.idea/
+*.pdb
+*.dll
+*.exe
+node_modules/
+storage/slips/*
+!storage/slips/.gitkeep

@@ -1,0 +1,59 @@
+@page "/dashboard"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inject Services.ApiClient Api
+
+<h2>Dashboard</h2>
+
+<div class="grid" data-testid="patient-dashboard">
+    <div class="card stat">
+        <div class="label">Year income</div>
+        <div class="value" data-testid="stat-income">@summary?.TotalIncome.ToString("N2")</div>
+    </div>
+    <div class="card stat">
+        <div class="label">Tax paid (PAYE)</div>
+        <div class="value" data-testid="stat-tax-paid">@summary?.TotalTaxPaid.ToString("N2")</div>
+    </div>
+    <div class="card stat">
+        <div class="label">Expenses</div>
+        <div class="value" data-testid="stat-expenses">@summary?.TotalExpenses.ToString("N2")</div>
+    </div>
+    <div class="card stat">
+        <div class="label">Estimated annual tax</div>
+        <div class="value" data-testid="stat-est-tax">@summary?.EstimatedAnnualTax.ToString("N2")</div>
+    </div>
+    <div class="card stat @(summary?.RefundOrOwed >= 0 ? "good" : "bad")">
+        <div class="label">@((summary?.RefundOrOwed ?? 0) >= 0 ? "Refund" : "Owed")</div>
+        <div class="value" data-testid="stat-refund">@Math.Abs(summary?.RefundOrOwed ?? 0).ToString("N2")</div>
+    </div>
+</div>
+
+<h3>Add / update monthly income</h3>
+<div class="card">
+    <EditForm Model="@record" OnValidSubmit="Save">
+        <div class="form-grid">
+            <div><label>Year</label><InputNumber @bind-Value="record.Year" data-testid="income-year" /></div>
+            <div><label>Month</label><InputNumber @bind-Value="record.Month" data-testid="income-month" /></div>
+            <div><label>Income</label><InputNumber @bind-Value="record.Income" data-testid="income-amount" /></div>
+            <div><label>Tax paid</label><InputNumber @bind-Value="record.TaxPaid" data-testid="income-tax" /></div>
+        </div>
+        <button class="btn primary" data-testid="income-save-btn">Save</button>
+    </EditForm>
+</div>
+
+@code {
+    private TaxSummaryDto? summary;
+    private MonthlyRecordRequest record = new MonthlyRecordRequest { Month = DateTime.UtcNow.Month, Year = DateTime.UtcNow.Year, Income = 0, TaxPaid = 0 };
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        summary = await Api.GetTaxSummaryAsync(DateTime.UtcNow.Year);
+    }
+
+    private async Task Save()
+    {
+        await Api.SaveIncomeAsync(record);
+        await Reload();
+    }
+}

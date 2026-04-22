@@ -1,0 +1,75 @@
+@page "/upload"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inject Services.ApiClient Api
+
+<h2>Upload / Scan Slip</h2>
+<div class="card">
+    <p>Drop a receipt image/PDF below. Choose <em>Scan &amp; auto-create expense</em> to run OCR.</p>
+
+    <InputFile OnChange="OnFileSelected" data-testid="slip-file-input" />
+
+    @if (selectedFile is not null)
+    {
+        <div class="form-row">
+            <span>@selectedFile.Name (@selectedFile.Size bytes)</span>
+        </div>
+        <button class="btn" @onclick="Upload" data-testid="slip-upload-btn">Upload only</button>
+        <button class="btn primary" @onclick="Scan" data-testid="slip-scan-btn">Scan &amp; Auto-Create Expense</button>
+    }
+
+    @if (busy) { <p data-testid="slip-busy">Processing…</p> }
+    @if (!string.IsNullOrEmpty(message)) { <p class="success" data-testid="slip-message">@message</p> }
+</div>
+
+<h3>Recent slips</h3>
+<table class="table" data-testid="slips-table">
+    <thead><tr><th>File</th><th>Uploaded</th><th>Vendor</th><th>Amount</th><th>Date</th><th>Processed</th></tr></thead>
+    <tbody>
+        @foreach (var s in slips)
+        {
+            <tr>
+                <td>@s.OriginalFileName</td>
+                <td>@s.UploadedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                <td>@s.ExtractedVendor</td>
+                <td>@s.ExtractedAmount?.ToString("N2")</td>
+                <td>@s.ExtractedDate?.ToString("yyyy-MM-dd")</td>
+                <td>@(s.Processed ? "✔" : "—")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private IBrowserFile? selectedFile;
+    private bool busy;
+    private string? message;
+    private List<SlipDto> slips = new();
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private void OnFileSelected(InputFileChangeEventArgs e) => selectedFile = e.File;
+
+    private async Task Upload()
+    {
+        if (selectedFile is null) return;
+        busy = true; message = null;
+        await using var stream = selectedFile.OpenReadStream(20_000_000);
+        var dto = await Api.UploadSlipAsync(stream, selectedFile.Name, selectedFile.ContentType);
+        busy = false;
+        message = dto is null ? "Upload failed" : $"Uploaded: {dto.OriginalFileName}";
+        await Reload();
+    }
+
+    private async Task Scan()
+    {
+        if (selectedFile is null) return;
+        busy = true; message = null;
+        await using var stream = selectedFile.OpenReadStream(20_000_000);
+        var exp = await Api.ScanSlipAsync(stream, selectedFile.Name, selectedFile.ContentType);
+        busy = false;
+        message = exp is null ? "OCR failed" : $"Expense created: {exp.Vendor} — {exp.Amount:N2}";
+        await Reload();
+    }
+
+    private async Task Reload() => slips = await Api.GetSlipsAsync();
+}

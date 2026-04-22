@@ -1,0 +1,45 @@
+@page "/tax"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inject Services.ApiClient Api
+
+<h2>Tax Summary</h2>
+
+<div class="card">
+    <label>Year</label>
+    <InputNumber @bind-Value="year" data-testid="tax-year" />
+    <button class="btn primary" @onclick="Load" data-testid="tax-load-btn">Load</button>
+</div>
+
+@if (summary is not null)
+{
+    <div class="grid">
+        <div class="card stat"><div class="label">Total income</div><div class="value">@summary.TotalIncome.ToString("N2")</div></div>
+        <div class="card stat"><div class="label">Total PAYE</div><div class="value">@summary.TotalTaxPaid.ToString("N2")</div></div>
+        <div class="card stat"><div class="label">Total expenses</div><div class="value">@summary.TotalExpenses.ToString("N2")</div></div>
+        <div class="card stat"><div class="label">Taxable income</div><div class="value">@summary.TaxableIncome.ToString("N2")</div></div>
+        <div class="card stat"><div class="label">Estimated annual tax</div><div class="value">@summary.EstimatedAnnualTax.ToString("N2")</div></div>
+        <div class="card stat @(summary.RefundOrOwed >= 0 ? "good" : "bad")">
+            <div class="label">@(summary.RefundOrOwed >= 0 ? "Refund" : "Owed")</div>
+            <div class="value">@Math.Abs(summary.RefundOrOwed).ToString("N2")</div>
+        </div>
+    </div>
+
+    <h3>Monthly breakdown</h3>
+    <table class="table">
+        <thead><tr><th>Month</th><th>Income</th><th>Tax paid</th></tr></thead>
+        <tbody>
+            @foreach (var m in summary.Months)
+            {
+                <tr><td>@m.Month/@m.Year</td><td>@m.Income.ToString("N2")</td><td>@m.TaxPaid.ToString("N2")</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private int year = DateTime.UtcNow.Year;
+    private TaxSummaryDto? summary;
+
+    protected override async Task OnInitializedAsync() => await Load();
+    private async Task Load() => summary = await Api.GetTaxSummaryAsync(year);
+}

@@ -1,0 +1,13 @@
+<nav class="nav-menu">
+    <AuthorizeView>
+        <Authorized>
+            <NavLink href="/" Match="NavLinkMatch.All" data-testid="nav-dashboard">Dashboard</NavLink>
+            <NavLink href="/upload" data-testid="nav-upload">Upload Slip</NavLink>
+            <NavLink href="/expenses" data-testid="nav-expenses">Expenses</NavLink>
+            <NavLink href="/tax" data-testid="nav-tax">Tax Summary</NavLink>
+        </Authorized>
+        <NotAuthorized>
+            <NavLink href="/login" data-testid="nav-login">Login</NavLink>
+        </NotAuthorized>
+    </AuthorizeView>
+</nav>

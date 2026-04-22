@@ -1,0 +1,35 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@inherits LayoutComponentBase
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+@inject Services.ApiClient Api
+
+<div class="page">
+    <aside class="sidebar">
+        <div class="brand">💰 TaxApp</div>
+        <NavMenu />
+    </aside>
+
+    <main>
+        <header class="topbar">
+            <AuthorizeView>
+                <Authorized>
+                    <span class="user">Hi, @context.User.Identity?.Name</span>
+                    <button class="btn-link" data-testid="logout-btn" @onclick="Logout">Logout</button>
+                </Authorized>
+            </AuthorizeView>
+        </header>
+
+        <div class="content">
+            @Body
+        </div>
+    </main>
+</div>
+
+@code {
+    private async Task Logout()
+    {
+        await Api.LogoutAsync();
+        Nav.NavigateTo("/login", forceLoad: true);
+    }
+}
